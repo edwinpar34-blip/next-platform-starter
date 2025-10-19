@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MARKET'S INVEST PRO</title>
+  <style>
+    /* Reset y estilos (igual que antes, con pequeñas adaptaciones para auth pages) */
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial; background:linear-gradient(180deg,#0f1724 0%, #071022 100%); color:#e6eef8; min-height:100vh;}
+    .container{max-width:1100px;margin:28px auto;padding:20px;}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+    .brand{display:flex;align-items:center;gap:14px}
+    .logo{width:52px;height:52px;border-radius:10px;background:linear-gradient(45deg,#00d4ff,#0066ff);display:flex;align-items:center;justify-content:center;font-weight:700;color:#021025}
+    h1{font-size:20px}
+    nav{display:flex;gap:10px;align-items:center}
+    nav button, nav a{background:transparent;border:1px solid rgba(255,255,255,0.06);color:#e6eef8;padding:8px 12px;border-radius:8px;cursor:pointer;text-decoration:none}
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:18px}
+    @media (max-width:880px){.grid{grid-template-columns:1fr;}}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));border-radius:12px;padding:16px;border:1px solid rgba(255,255,255,0.04)}
+    .balance{display:flex;flex-direction:column;gap:10px}
+    .balance-row{display:flex;align-items:center;justify-content:space-between}
+    .big{font-size:28px;font-weight:700}
+    .small{font-size:13px;color:#bcd3eb}
+    .btn{background:#00b0ff;border:none;padding:10px 12px;border-radius:8px;color:#042033;font-weight:700;cursor:pointer}
+    .muted{color:#9fb3d0}
+    .stock-list{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+    @media (max-width:600px){.stock-list{grid-template-columns:1fr}}
+    .stock{padding:12px;border-radius:10px;background:rgba(255,255,255,0.02);display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .stock-info{display:flex;flex-direction:column}
+    .stock-price{font-weight:700}
+    form{display:flex;flex-direction:column;gap:8px}
+    input, select{padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit}
+    .row{display:flex;gap:8px}
+    .row .flex{flex:1}
+    table{width:100%;border-collapse:collapse;margin-top:10px}
+    th,td{padding:8px;text-align:left;border-bottom:1px solid rgba(255,255,255,0.03);font-size:14px}
+    .support{display:flex;flex-direction:column;gap:8px}
+    .chat{height:260px;overflow:auto;padding:10px;border-radius:8px;background:rgba(0,0,0,0.15)}
+    .msg{margin-bottom:8px}
+    .msg.user{text-align:right}
+    .tag{display:inline-block;padding:4px 8px;border-radius:999px;border:1px solid rgba(255,255,255,0.04);font-size:12px}
+    footer{margin-top:20px;text-align:center;color:#8fa9c8;font-size:13px}
+    .pill{background:rgba(255,255,255,0.05);padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.02);cursor:pointer}
+    .modal-back{position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:60}
+    .modal{width:680px;max-width:95%;background:#042033;padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.05)}
+    .flex-between{display:flex;justify-content:space-between;align-items:center}
+    .holdings-empty{color:#9fb3d0;text-align:center;padding:18px}
+    /* Auth pages */
+    .auth-page{max-width:420px;margin:18px auto}
+    .linkish{background:transparent;border:none;color:#9fd6ff;cursor:pointer;text-decoration:underline;padding:0}
+    .error{color:#ff9b9b;font-size:13px}
+    .success{color:#9ff2b3;font-size:13px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">MIP</div>
+        <div>
+          <h1>MARKET'S INVEST PRO</h1>
+          <div class="small">Plataforma de inversión — demo interactiva</div>
+        </div>
+      </div>
+
+      <nav id="mainNav">
+        <button id="navHome">Inicio</button>
+        <button id="navMarket">Mercado</button>
+        <button id="openSupport">Soporte</button>
+        <div id="authArea" style="display:flex;gap:8px;align-items:center">
+          <!-- Si no hay sesión, mostrar login/register. Si hay, nombre y logout -->
+          <button id="navRegister">Registro</button>
+          <button id="navLogin">Login</button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Contenido principal: usamos secciones que mostramos/ocultamos -->
+    <main id="app">
+      <!-- HOME / MAIN (la app principal) -->
+      <section id="pageMain">
+        <div class="grid">
+          <!-- Columna principal -->
+          <div>
+            <div class="card balance">
+              <div class="balance-row">
+                <div>
+                  <div class="small">Saldo disponible</div>
+                  <div id="balance" class="big">$0.00</div>
+                  <div class="small muted" id="equityInfo">Cartera: $0.00 · Transacciones: 0</div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:10px">
+                  <button class="btn" id="depositBtn">Depositar</button>
+                  <button class="pill" id="withdrawBtn">Retirar</button>
+                </div>
+              </div>
+
+              <hr style="border:none;border-top:1px solid rgba(255,255,255,0.04);margin:12px 0">
+
+              <div>
+                <div class="small">Mercado — comprar acciones</div>
+                <div class="stock-list" id="marketList">
+                  <!-- Stocks generados por JS -->
+                </div>
+              </div>
+            </div>
+
+            <div style="height:12px"></div>
+
+            <div class="card">
+              <div class="flex-between">
+                <div>
+                  <div style="font-weight:700">Mi cartera</div>
+                  <div class="small">Tus posiciones en acciones</div>
+                </div>
+                <div class="tag" id="portfolioValueTag">$0.00</div>
+              </div>
+
+              <div id="holdingsArea">
+                <!-- holdings table -->
+              </div>
+            </div>
+
+            <div style="height:12px"></div>
+
+            <div class="card">
+              <div style="font-weight:700">Historial de transacciones</div>
+              <div class="small">Depósitos, retiros y compras</div>
+              <div id="txHistory">
+                <!-- history -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Columna derecha -->
+          <aside>
+            <div class="card">
+              <div style="font-weight:700">Métodos rápidos</div>
+              <div class="small">Simula un depósito o retiro inmediato</div>
+              <form id="quickForm" onsubmit="return false;">
+                <label class="small">Tipo</label>
+                <select id="quickType">
+                  <option value="deposit">Depositar</option>
+                  <option value="withdraw">Retirar</option>
+                </select>
+
+                <label class="small">Método</label>
+                <select id="quickMethod">
+                  <option>Transferencia bancaria</option>
+                  <option>Tarjeta</option>
+                  <option>Crypto (BTC)</option>
+                </select>
+
+                <label class="small">Monto (USD)</label>
+                <input id="quickAmount" type="number" min="1" value="100" />
+
+                <button class="btn" id="quickSubmit">Ejecutar</button>
+              </form>
+            </div>
+
+            <div style="height:12px"></div>
+
+            <div class="card">
+              <div style="font-weight:700">Soporte</div>
+              <div class="small">Contacto rápido</div>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+                <button class="pill" id="openChat">Abrir chat</button>
+                <a href="mailto:soporte@marketsinvestpro.example" class="pill" style="text-decoration:none;color:inherit">Enviar email</a>
+                <div class="small muted">Tel: +57 300 000 0000</div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- PAGE: REGISTER -->
+      <section id="pageRegister" style="display:none">
+        <div class="card auth-page">
+          <div style="font-weight:700;margin-bottom:8px">Crear cuenta</div>
+          <div class="small muted" style="margin-bottom:12px">Regístrate con email y contraseña. La contraseña se almacena como hash (SHA-256) con salt en el navegador (demo).</div>
+          <form id="formRegister" onsubmit="return false;">
+            <label class="small">Usuario / Nombre</label>
+            <input id="regName" placeholder="Tu nombre" required />
+            <label class="small">Email</label>
+            <input id="regEmail" type="email" placeholder="tu@ejemplo.com" required />
+            <label class="small">Contraseña</label>
+            <input id="regPassword" type="password" placeholder="Contraseña" required />
+            <label class="small">Confirmar contraseña</label>
+            <input id="regPassword2" type="password" placeholder="Repite la contraseña" required />
+            <div id="regMsg" class="error" style="min-height:18px"></div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button class="btn" id="doRegister">Crear cuenta</button>
+              <button class="pill" id="goToLogin">Ir a Login</button>
+            </div>
+            <div class="small muted" style="margin-top:10px">Este registro es solo para demo. No uses contraseñas reales si no vas a integrar backend seguro.</div>
+          </form>
+        </div>
+      </section>
+
+      <!-- PAGE: LOGIN -->
+      <section id="pageLogin" style="display:none">
+        <div class="card auth-page">
+          <div style="font-weight:700;margin-bottom:8px">Iniciar sesión</div>
+          <div class="small muted" style="margin-bottom:12px">Entra con tu email y contraseña</div>
+          <form id="formLogin" onsubmit="return false;">
+            <label class="small">Email</label>
+            <input id="loginEmail" type="email" placeholder="tu@ejemplo.com" required />
+            <label class="small">Contraseña</label>
+            <input id="loginPassword" type="password" placeholder="Contraseña" required />
+            <div id="loginMsg" class="error" style="min-height:18px"></div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button class="btn" id="doLogin">Entrar</button>
+              <button class="pill" id="goToRegister">Crear cuenta</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+    </main>
+
+    <footer>
+      © <span id="year"></span> MARKET'S INVEST PRO — Demo. No es una plataforma real de trading.
+    </footer>
+  </div>
+
+  <!-- Modal para depositar / retirar / comprar, chat -->
+  <div id="modalWrapper" style="display:none"></div>
+
+  <script>
+    /************************************************
+      ALMACENAMIENTO & ESTADO (demo)
+    *************************************************/
+    const STORAGE_KEY = 'mip_demo_v1';
+    const USERS_KEY = 'mip_users_v1';
+    const SESSION_KEY = 'mip_session_v1';
+
+    const defaultState = {
+      balance: 2500.00,
+      transactions: [],
+      holdings: {},
+      market: [
+        {symbol:'AAPL', name:'Apple Inc.', price: 170.32},
+        {symbol:'MSFT', name:'Microsoft Corp.', price: 330.14},
+        {symbol:'TSLA', name:'Tesla, Inc.', price: 225.78},
+        {symbol:'AMZN', name:'Amazon.com', price: 145.09},
+        {symbol:'GOOGL', name:'Alphabet', price: 132.44},
+        {symbol:'NFLX', name:'Netflix', price: 412.55}
+      ]
+    };
+
+    function loadState(){
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(!raw) return JSON.parse(JSON.stringify(defaultState));
+        return JSON.parse(raw);
+      } catch(e){
+        console.error('Error leyendo storage', e);
+        return JSON.parse(JSON.stringify(defaultState));
+      }
+    }
+    function saveState(s){ localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }
+
+    // usuarios: { email -> {name, email, salt, hashHex} }
+    function loadUsers(){
+      try {
+        const raw = localStorage.getItem(USERS_KEY);
+        if(!raw) return {};
+        return JSON.parse(raw);
+      } catch(e){ return {}; }
+    }
+    function saveUsers(users){ localStorage.setItem(USERS_KEY, JSON.stringify(users)); }
+
+    // sesión: {email}
+    function loadSession(){
+      try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch(e){ return null; }
+    }
+    function saveSession(sess){ localStorage.setItem(SESSION_KEY, JSON.stringify(sess)); }
+    function clearSession(){ localStorage.removeItem(SESSION_KEY); }
+
+    let state = loadState();
+    let users = loadUsers();
+    let session = loadSession(); // null o {email}
+
+    /************************************************
+      UTILIDADES CRIPTO (browser Web Crypto)
+      - genera salt random y hace SHA-256(password + salt)
+      - devuelve hash en hex y salt en base64
+    *************************************************/
+    function toHex(buffer){
+      const bytes = new Uint8Array(buffer);
+      return Array.from(bytes).map(b => b.toString(16).padStart(2,'0')).join('');
+    }
+    function toBase64(buffer){
+      // buffer: Uint8Array or ArrayBuffer
+      const bytes = new Uint8Array(buffer);
+      let str = '';
+      for (let i=0;i<bytes.length;i++) str += String.fromCharCode(bytes[i]);
+      return btoa(str);
+    }
+    function fromBase64ToArrayBuffer(b64){
+      const bin = atob(b64);
+      const len = bin.length;
+      const bytes = new Uint8Array(len);
+      for (let i=0;i<len;i++) bytes[i] = bin.charCodeAt(i);
+      return bytes.buffer;
+    }
+
+    function genSaltBase64(len = 16){
+      const arr = new Uint8Array(len);
+      crypto.getRandomValues(arr);
+      return toBase64(arr);
+    }
+
+    async function hashPasswordHex(password, saltBase64){
+      // concat password (UTF-8) + salt bytes, y hash SHA-256
+      const enc = new TextEncoder();
+      const passBytes = enc.encode(password);
+      const saltBuf = fromBase64ToArrayBuffer(saltBase64);
+      const combined = new Uint8Array(passBytes.length + saltBuf.byteLength);
+      combined.set(passBytes, 0);
+      combined.set(new Uint8Array(saltBuf), passBytes.length);
+      const hash = await crypto.subtle.digest('SHA-256', combined);
+      return toHex(hash);
+    }
+
+    /************************************************
+      RENDER / UI helpers
+    *************************************************/
+    const $ = id => document.getElementById(id);
+    const format = (n)=> (typeof n === 'number' ? n : parseFloat(n)||0).toLocaleString('en-US',{style:'currency',currency:'USD'});
+
+    function renderAuthArea(){
+      const authArea = $('authArea');
+      authArea.innerHTML = '';
+      if(session && session.email && users[session.email]){
+        const u = users[session.email];
+        const nameBtn = document.createElement('button');
+        nameBtn.textContent = u.name || u.email;
+        nameBtn.className = 'pill';
+        nameBtn.addEventListener('click', ()=> showProfile());
+        const logoutBtn = document.createElement('button');
+        logoutBtn.textContent = 'Salir';
+        logoutBtn.className = 'pill';
+        logoutBtn.addEventListener('click', ()=> {
+          if(confirm('Cerrar sesión?')) {
+            clearSession();
+            session = null;
+            renderAuthArea();
+            showPage('home');
+          }
+        });
+        authArea.appendChild(nameBtn);
+        authArea.appendChild(logoutBtn);
+      } else {
+        const reg = document.createElement('button');
+        reg.textContent = 'Registro';
+        reg.id = 'navRegister2';
+        reg.addEventListener('click', ()=> showPage('register'));
+        const login = document.createElement('button');
+        login.textContent = 'Login';
+        login.id = 'navLogin2';
+        login.addEventListener('click', ()=> showPage('login'));
+        authArea.appendChild(reg);
+        authArea.appendChild(login);
+      }
+    }
+
+    function showProfile(){
+      if(!session || !session.email) return showPage('login');
+      const u = users[session.email];
+      alert(`Usuario: ${u.name}\nEmail: ${u.email}\n(esta es una vista rápida de perfil en demo).`);
+    }
+
+    function showPage(page){
+      // pages: 'home' | 'register' | 'login'
+      $('pageMain').style.display = page==='home' ? '' : 'none';
+      $('pageRegister').style.display = page==='register' ? '' : 'none';
+      $('pageLogin').style.display = page==='login' ? '' : 'none';
+      // highlight navigation optional (not implemented)
+    }
+
+    /************************************************
+      RENDER PRINCIPAL DE LA APP (balance, mercado, etc.)
+    *************************************************/
+    function renderBalance(){
+      $('balance').textContent = format(state.balance);
+      const portfolioValue = computePortfolioValue();
+      $('equityInfo').textContent = `Cartera: ${format(portfolioValue)} · Transacciones: ${state.transactions.length}`;
+      $('portfolioValueTag').textContent = format(portfolioValue);
+    }
+
+    function renderMarket(){
+      const list = $('marketList');
+      list.innerHTML = '';
+      state.market.forEach(s => {
+        const el = document.createElement('div');
+        el.className = 'stock';
+        el.innerHTML = `
+          <div class="stock-info">
+            <div style="font-weight:700">${s.symbol} · ${s.name}</div>
+            <div class="small muted">Precio</div>
+            <div class="stock-price">${format(s.price)}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+            <button class="pill buyBtn" data-symbol="${s.symbol}">Comprar</button>
+            <div class="small muted">Disponible</div>
+          </div>
+        `;
+        list.appendChild(el);
+      });
+      // listeners
+      list.querySelectorAll('button.buyBtn').forEach(btn=>{
+        btn.addEventListener('click', (e)=>{
+          if(!ensureAuthenticated()) return;
+          openBuyModal(btn.dataset.symbol);
+        });
+      });
+    }
+
+    function renderHoldings(){
+      const area = $('holdingsArea');
+      const keys = Object.keys(state.holdings);
+      if(keys.length===0){
+        area.innerHTML = `<div class="holdings-empty">No tienes posiciones abiertas.</div>`;
+        return;
+      }
+      const table = document.createElement('table');
+      table.innerHTML = `<thead>
+        <tr><th>Acción</th><th>Acciones</th><th>Precio promedio</th><th>Valor actual</th><th>P/L</th></tr>
+      </thead>`;
+      const tbody = document.createElement('tbody');
+      keys.forEach(sym=>{
+        const h = state.holdings[sym];
+        const market = state.market.find(m=>m.symbol===sym) || {price:h.avgPrice};
+        const value = h.shares * market.price;
+        const pl = value - (h.shares * h.avgPrice);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${h.symbol} · ${h.name}</td>
+                        <td>${h.shares.toLocaleString()}</td>
+                        <td>${format(h.avgPrice)}</td>
+                        <td>${format(value)}</td>
+                        <td style="color:${pl>=0? '#7de27d':'#ff7b7b'}">${format(pl)}</td>`;
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      area.innerHTML = '';
+      area.appendChild(table);
+    }
+
+    function renderHistory(){
+      const hx = $('txHistory');
+      if(state.transactions.length===0){
+        hx.innerHTML = `<div class="small muted">Sin transacciones aún</div>`;
+        return;
+      }
+      const table = document.createElement('table');
+      table.innerHTML = `<thead><tr><th>Fecha</th><th>Tipo</th><th>Detalle</th><th>Monto</th></tr></thead>`;
+      const tbody = document.createElement('tbody');
+      state.transactions.slice().reverse().forEach(tx=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${new Date(tx.time).toLocaleString()}</td>
+                        <td>${tx.type}</td>
+                        <td>${tx.detail}</td>
+                        <td>${format(tx.amount)}</td>`;
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      hx.innerHTML = '';
+      hx.appendChild(table);
+    }
+
+    function computePortfolioValue(){
+      return Object.values(state.holdings).reduce((acc,h)=>{
+        const market = state.market.find(m=>m.symbol===h.symbol) || {price:h.avgPrice};
+        return acc + (market.price * h.shares);
+      }, 0);
+    }
+
+    function addTransaction(type, detail, amount){
+      state.transactions.push({type, detail, amount, time:Date.now()});
+      saveState(state);
+      renderAll();
+    }
+
+    /************************************************
+      AUTH: registro / login / logout (cliente)
+    *************************************************/
+    // register flow
+    async function registerUser(name, email, password){
+      email = email.trim().toLowerCase();
+      if(!email || !password) throw new Error('Email y contraseña son requeridos');
+      if(users[email]) throw new Error('Ya existe una cuenta con ese email');
+      const salt = genSaltBase64(16);
+      const hashHex = await hashPasswordHex(password, salt);
+      users[email] = {name, email, salt, hashHex};
+      saveUsers(users);
+      // iniciar sesión automáticamente
+      session = {email};
+      saveSession(session);
+      renderAuthArea();
+      return users[email];
+    }
+
+    async function loginUser(email, password){
+      email = email.trim().toLowerCase();
+      const u = users[email];
+      if(!u) throw new Error('Usuario o contraseña inválidos');
+      const hashHex = await hashPasswordHex(password, u.salt);
+      if(hashHex !== u.hashHex) throw new Error('Usuario o contraseña inválidos');
+      session = {email};
+      saveSession(session);
+      renderAuthArea();
+      return u;
+    }
+
+    function ensureAuthenticated(){
+      if(session && session.email && users[session.email]) return true;
+      // redirect to login
+      alert('Debes iniciar sesión para realizar esta acción.');
+      showPage('login');
+      return false;
+    }
+
+    /************************************************
+      OPERACIONES: depositar / retirar / comprar
+    *************************************************/
+    function deposit(amount, method){
+      amount = Number(amount);
+      if(amount <= 0) return alert('Monto inválido');
+      state.balance += amount;
+      addTransaction('Depósito', `Método: ${method}`, amount);
+    }
+
+    function withdraw(amount, method){
+      amount = Number(amount);
+      if(amount <= 0) return alert('Monto inválido');
+      if(amount > state.balance) return alert('Saldo insuficiente');
+      state.balance -= amount;
+      addTransaction('Retiro', `Método: ${method}`, -Math.abs(amount));
+    }
+
+    function buyStock(symbol, shares){
+      shares = Number(shares);
+      const market = state.market.find(m=>m.symbol===symbol);
+      if(!market) return alert('Acción no encontrada');
+      if(!Number.isFinite(shares) || shares <= 0) return alert('Cantidad inválida');
+      const cost = market.price * shares;
+      if(cost > state.balance) return alert('Saldo insuficiente para esta compra');
+
+      state.balance -= cost;
+      const prev = state.holdings[symbol];
+      if(prev){
+        const totalShares = prev.shares + shares;
+        const newAvg = ((prev.avgPrice * prev.shares) + (market.price * shares)) / totalShares;
+        state.holdings[symbol] = {...prev, shares: totalShares, avgPrice: newAvg};
+      } else {
+        state.holdings[symbol] = {symbol, name: market.name, shares: shares, avgPrice: market.price};
+      }
+      addTransaction('Compra', `${shares} x ${symbol} @ ${format(market.price)}`, -cost);
+      saveState(state);
+      renderAll();
+      alert(`Compra realizada: ${shares} x ${symbol} por ${format(cost)}.`);
+    }
+
+    /************************************************
+      MODALS (reutilizables)
+    *************************************************/
+    function openModal(contentHtml){
+      const wrapper = $('modalWrapper');
+      wrapper.innerHTML = `<div class="modal-back"><div class="modal">${contentHtml}</div></div>`;
+      wrapper.style.display = 'block';
+      wrapper.querySelector('.modal-back').addEventListener('click', (e)=>{
+        if(e.target.classList && e.target.classList.contains('modal-back')) closeModal();
+      });
+      document.addEventListener('keydown', escClose);
+    }
+    function escClose(e){ if(e.key==='Escape') closeModal(); }
+    function closeModal(){
+      const wrapper = $('modalWrapper');
+      wrapper.style.display = 'none';
+      wrapper.innerHTML = '';
+      document.removeEventListener('keydown', escClose);
+    }
+
+    function openDepositModal(){
+      if(!ensureAuthenticated()) return;
+      const html = `
+        <div class="flex-between"><div style="font-weight:700">Depositar fondos</div><button class="pill" onclick="closeModal()">Cerrar</button></div>
+        <form id="depositForm" onsubmit="return false;" style="margin-top:12px">
+          <label class="small">Método</label>
+          <select id="depositMethod">
+            <option>Transferencia bancaria</option>
+            <option>Tarjeta</option>
+            <option>Crypto (BTC)</option>
+          </select>
+          <label class="small">Monto (USD)</label>
+          <input id="depositAmount" type="number" min="1" value="100" />
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn" id="doDeposit">Depositar</button>
+            <button class="pill" onclick="closeModal()">Cancelar</button>
+          </div>
+          <div class="small muted" style="margin-top:10px">Este es un demo — los depósitos son simulados y se guardan localmente.</div>
+        </form>
+      `;
+      openModal(html);
+      document.getElementById('doDeposit').addEventListener('click', ()=>{
+        const amt = Number(document.getElementById('depositAmount').value);
+        const method = document.getElementById('depositMethod').value;
+        deposit(amt, method);
+        closeModal();
+      });
+    }
+    function openWithdrawModal(){
+      if(!ensureAuthenticated()) return;
+      const html = `
+        <div class="flex-between"><div style="font-weight:700">Retirar fondos</div><button class="pill" onclick="closeModal()">Cerrar</button></div>
+        <form id="withdrawForm" onsubmit="return false;" style="margin-top:12px">
+          <label class="small">Método</label>
+          <select id="withdrawMethod">
+            <option>Transferencia bancaria</option>
+            <option>Crypto (BTC)</option>
+          </select>
+          <label class="small">Monto (USD)</label>
+          <input id="withdrawAmount" type="number" min="1" value="100" />
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn" id="doWithdraw">Retirar</button>
+            <button class="pill" onclick="closeModal()">Cancelar</button>
+          </div>
+          <div class="small muted" style="margin-top:10px">Este es un demo — los retiros son simulados y solo actualizan el balance local.</div>
+        </form>
+      `;
+      openModal(html);
+      document.getElementById('doWithdraw').addEventListener('click', ()=>{
+        const amt = Number(document.getElementById('withdrawAmount').value);
+        const method = document.getElementById('withdrawMethod').value;
+        withdraw(amt, method);
+        closeModal();
+      });
+    }
+
+    function openBuyModal(symbol){
+      if(!ensureAuthenticated()) return;
+      const m = state.market.find(x=>x.symbol===symbol);
+      const html = `
+        <div class="flex-between"><div style="font-weight:700">Comprar ${m.symbol}</div><button class="pill" onclick="closeModal()">Cerrar</button></div>
+        <div style="margin-top:8px">
+          <div class="small muted">Precio actual: <strong>${format(m.price)}</strong></div>
+          <label class="small" style="margin-top:8px">Cantidad de acciones</label>
+          <input id="buyShares" type="number" min="0.0001" step="0.0001" value="1" />
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button class="btn" id="confirmBuy">Comprar</button>
+            <button class="pill" onclick="closeModal()">Cancelar</button>
+          </div>
+          <div class="small muted" style="margin-top:10px">La compra se procesará con tu saldo disponible (simulado).</div>
+        </div>
+      `;
+      openModal(html);
+      document.getElementById('confirmBuy').addEventListener('click', ()=>{
+        const shares = Number(document.getElementById('buyShares').value);
+        buyStock(symbol, shares);
+        closeModal();
+      });
+    }
+
+    /************************************************
+      Soporte / Chat (igual que antes)
+    *************************************************/
+    function openSupportModal(){
+      const html = `
+        <div class="flex-between"><div style="font-weight:700">Soporte — MARKET'S INVEST PRO</div><button class="pill" onclick="closeModal()">Cerrar</button></div>
+        <div style="margin-top:12px" class="support">
+          <div class="small muted">Chat en línea (simulado). Un agente responderá en la vida real si usas el email.</div>
+          <div class="chat" id="chatBox"></div>
+          <form id="chatForm" onsubmit="return false;" style="display:flex;gap:8px;margin-top:8px">
+            <input id="chatInput" placeholder="Escribe tu mensaje..." />
+            <button class="btn">Enviar</button>
+          </form>
+        </div>
+      `;
+      openModal(html);
+      const chatBox = document.getElementById('chatBox');
+      const defaultMsgs = [
+        {from:'agent', text:'Hola 👋, ¿en qué puedo ayudarte hoy?'},
+      ];
+      chatBox.innerHTML = defaultMsgs.map(m=>`<div class="msg agent"><b>Soporte:</b> ${m.text}</div>`).join('');
+      document.getElementById('chatForm').addEventListener('submit', ()=>{
+        const txt = document.getElementById('chatInput').value.trim();
+        if(!txt) return;
+        const userMsg = document.createElement('div');
+        userMsg.className = 'msg user';
+        userMsg.innerHTML = `<b>Tú:</b> ${txt}`;
+        chatBox.appendChild(userMsg);
+        document.getElementById('chatInput').value = '';
+        chatBox.scrollTop = chatBox.scrollHeight;
+        setTimeout(()=>{
+          const reply = document.createElement('div');
+          reply.className = 'msg agent';
+          reply.innerHTML = `<b>Soporte:</b> Gracias por tu mensaje. Hemos recibido tu consulta: "${txt}". Nuestro equipo te contactará a soporte@marketsinvestpro.example si requiere más información.`;
+          chatBox.appendChild(reply);
+          chatBox.scrollTop = chatBox.scrollHeight;
+        }, 800);
+      });
+    }
+
+    /************************************************
+      Eventos / Inicialización
+    *************************************************/
+    document.addEventListener('DOMContentLoaded', ()=> {
+      // nav buttons
+      $('navRegister').addEventListener('click', ()=> showPage('register'));
+      $('navLogin').addEventListener('click', ()=> showPage('login'));
+      $('navHome').addEventListener('click', ()=> showPage('home'));
+      $('navMarket').addEventListener('click', ()=> { showPage('home'); window.scrollTo(0,0); });
+      $('openSupport').addEventListener('click', openSupportModal);
+      $('openChat').addEventListener('click', openSupportModal);
+
+      // quick form
+      $('quickSubmit').addEventListener('click', ()=>{
+        if(!ensureAuthenticated()) return;
+        const type = $('quickType').value;
+        const method = $('quickMethod').value;
+        const amt = Number($('quickAmount').value);
+        if(type==='deposit') deposit(amt, method);
+        else withdraw(amt, method);
+      });
+
+      // deposit/withdraw buttons in main
+      $('depositBtn').addEventListener('click', ()=> {
+        if(!ensureAuthenticated()) return;
+        openDepositModal();
+      });
+      $('withdrawBtn').addEventListener('click', ()=> {
+        if(!ensureAuthenticated()) return;
+        openWithdrawModal();
+      });
+
+      // register form actions
+      $('doRegister').addEventListener('click', async ()=>{
+        $('regMsg').textContent = '';
+        const name = $('regName').value.trim();
+        const email = $('regEmail').value.trim().toLowerCase();
+        const pw = $('regPassword').value;
+        const pw2 = $('regPassword2').value;
+        if(!name || !email || !pw) { $('regMsg').textContent = 'Completa todos los campos.'; return; }
+        if(pw !== pw2) { $('regMsg').textContent = 'Las contraseñas no coinciden.'; return; }
+        try {
+          await registerUser(name, email, pw);
+          $('regMsg').className = 'success';
+          $('regMsg').textContent = 'Cuenta creada. Sesión iniciada.';
+          renderAll();
+          setTimeout(()=> {
+            $('regMsg').textContent = '';
+            $('regMsg').className = 'error';
+            showPage('home');
+          }, 900);
+        } catch(err){
+          $('regMsg').className = 'error';
+          $('regMsg').textContent = err.message || 'Error al crear cuenta';
+        }
+      });
+      $('goToLogin').addEventListener('click', ()=> showPage('login'));
+
+      // login form actions
+      $('doLogin').addEventListener('click', async ()=>{
+        $('loginMsg').textContent = '';
+        const email = $('loginEmail').value.trim().toLowerCase();
+        const pw = $('loginPassword').value;
+        if(!email || !pw) { $('loginMsg').textContent = 'Completa todos los campos.'; return; }
+        try {
+          await loginUser(email, pw);
+          $('loginMsg').className = 'success';
+          $('loginMsg').textContent = 'Has iniciado sesión.';
+          renderAll();
+          setTimeout(()=> {
+            $('loginMsg').textContent = '';
+            $('loginMsg').className = 'error';
+            showPage('home');
+          }, 800);
+        } catch(err){
+          $('loginMsg').className = 'error';
+          $('loginMsg').textContent = err.message || 'Error al iniciar sesión';
+        }
+      });
+      $('goToRegister').addEventListener('click', ()=> showPage('register'));
+
+      // render initial
+      $('year').textContent = new Date().getFullYear();
+      renderAuthArea();
+      renderAll();
+
+      // reset demo
+      const resetBtn = document.createElement('button');
+      resetBtn.textContent = 'Reset demo';
+      resetBtn.className = 'pill';
+      resetBtn.style.marginLeft = '8px';
+      resetBtn.addEventListener('click', ()=>{
+        if(confirm('Restablecer demo y eliminar datos locales? (usuarios, sesión y demo)')) {
+          localStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem(USERS_KEY);
+          localStorage.removeItem(SESSION_KEY);
+          state = loadState();
+          users = loadUsers();
+          session = loadSession();
+          renderAuthArea();
+          renderAll();
+          showPage('home');
+        }
+      });
+      document.getElementById('mainNav').appendChild(resetBtn);
+    });
+
+    function renderAll(){
+      renderBalance();
+      renderMarket();
+      renderHoldings();
+      renderHistory();
+      saveState(state);
+    }
+
+    // Simular fluctuación de precios
+    setInterval(()=> {
+      state.market = state.market.map(m=>{
+        const rnd = (Math.random()-0.5) * 0.02;
+        const newPrice = Math.max(0.5, +(m.price * (1 + rnd)).toFixed(2));
+        return {...m, price:newPrice};
+      });
+      saveState(state);
+      renderAll();
+    }, 30000 + Math.floor(Math.random()*10000));
+  </script>
+</body>
+</html>
